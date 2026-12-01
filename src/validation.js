@@ -47,7 +47,6 @@ export const holdSchema = z.object({
   guests: z.number().int().min(1).max(30),
   guest: guestSchema,
   addons: z.array(z.object({ id: z.string().trim().min(1).max(80), price: z.number().nonnegative().default(0) })).max(20).default([]),
-  policyAccepted: z.literal(true),
   paymentMethod: z.enum(['manual_bank_transfer']).default('manual_bank_transfer'),
   paymentReference: z.string().trim().max(120).optional().default('')
 }).superRefine((value, ctx) => {
