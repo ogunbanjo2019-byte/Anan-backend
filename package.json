@@ -1,0 +1,25 @@
+{
+  "name": "amanpulo-supabase-backend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Amanpulo booking/contact API using the Supabase JavaScript client.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "check": "node --check src/server.js && node --check src/config.js && node --check src/db.js && node --check src/validation.js && node --check src/services/bookingProvider.js && node --check src/services/email.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^6.9.16",
+    "zod": "^3.24.1"
+  }
+}
