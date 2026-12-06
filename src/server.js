@@ -113,9 +113,10 @@ app.post('/api/booking/payment-proof', upload.single('receipt'), async (req, res
     const reservationId = String(req.body?.reservationId || '').trim();
     const email = String(req.body?.email || '').trim();
     const name = String(req.body?.name || '').trim();
+    const paymentReference = String(req.body?.paymentReference || '').trim();
     if (!reservationId || !email) return sendError(res, 400, 'Reservation reference and email are required');
     await updateReservation(reservationId, { status: 'payment_proof_received', payload: { paymentProof: { filename: req.file.originalname, mimetype: req.file.mimetype, size: req.file.size, receivedAt: new Date().toISOString() } }, updatedAt: new Date().toISOString() });
-    const notification = await sendPaymentProofNotifications({ reservationId, guestEmail: email, guestName: name, file: req.file });
+    const notification = await sendPaymentProofNotifications({ reservationId, guestEmail: email, guestName: name, paymentReference, file: req.file });
     res.status(202).json({ ok: true, status: 'payment_proof_received', notification: notification.mode });
   } catch (error) { next(error); }
 });

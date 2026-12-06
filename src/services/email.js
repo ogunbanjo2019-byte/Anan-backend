@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { config } from '../config.js';
 
 let transporter;
-if (config.smtp.host && config.smtp.notificationEmail) {
+if (config.smtp.host && config.smtp.from && config.smtp.notificationEmail) {
   transporter = nodemailer.createTransport({
     host: config.smtp.host,
     port: config.smtp.port,
@@ -64,9 +64,9 @@ export async function sendReservationNotifications(reservation) {
   return { delivered: admin.delivered, mode: admin.mode };
 }
 
-export async function sendPaymentProofNotifications({ reservationId, guestEmail, guestName, file }) {
+export async function sendPaymentProofNotifications({ reservationId, guestEmail, guestName, paymentReference, file }) {
   const subject = `Payment receipt received: ${reservationId}`;
-  const text = [`Payment receipt uploaded for reservation request ${reservationId}.`, `Guest: ${guestName || 'Not provided'}`, '', 'Please verify the transfer and update the reservation manually or through the provider dashboard.'].join('\n');
+  const text = [`Payment receipt uploaded for reservation request ${reservationId}.`, `Guest: ${guestName || 'Not provided'}`, `Transfer reference: ${paymentReference || 'Not provided'}`, '', 'The receipt file is attached. Please verify the transfer and update the reservation manually or through the provider dashboard.'].join('\n');
   const admin = await deliver({ to: config.smtp.notificationEmail || config.resend.from, replyTo: guestEmail, subject, text, attachment: file });
   if (guestEmail) await deliver({ to: guestEmail, subject: `Payment receipt received: ${reservationId}`, text: `We received your payment receipt for reservation request ${reservationId}. This confirms receipt of the file only; the resort must still verify the transfer and reservation.` });
   return { delivered: admin.delivered, mode: admin.mode };

@@ -33,7 +33,7 @@ export const config = {
     user: process.env.SMTP_USER || '',
     password: process.env.SMTP_PASSWORD || '',
     from: process.env.MAIL_FROM || 'reservations@example.com',
-    notificationEmail: process.env.CONTACT_NOTIFICATION_EMAIL || ''
+    notificationEmail: process.env.NOTIFICATION_EMAIL || process.env.CONTACT_NOTIFICATION_EMAIL || ''
   }
 };
 
