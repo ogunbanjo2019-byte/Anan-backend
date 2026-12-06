@@ -1,20 +1,17 @@
 import { config } from '../config.js';
 
-// The catalog mirrors the supplied site's accommodation pages. Existing prototype rates
-// are retained; unpriced categories are explicitly listed as "Rate on request".
+// Promotional catalog supplied by the resort: only these accommodations and rates are bookable.
+// nightlyFrom is the original price; the frontend displays the 50% promotional price.
+export const EXTRA_PERSON_NIGHTLY = 16500;
 const roomCatalog = [
-  { roomTypeId: 'beach-casita', name: 'Beach Casita', description: 'A private thatched-roof retreat steps from the sand.', maxGuests: 2, nightlyFrom: 1200, currency: 'USD', images: ['/sites/default/files/styles/full_size_small/public/2021-02/Beach%20Casita%2C%20Amanpulo%2C%20Philippines_1.webp?itok=I7zLNQuO', '/sites/default/files/styles/full_size_small/public/2021-02/Beach%20Casita%2C%20Amanpulo%2C%20Philippines_2.webp?itok=mV2qas4u'] },
-  { roomTypeId: 'beach-pool-casita', name: 'Beach Pool Casita', description: 'A spacious island hideaway with a private pool.', maxGuests: 2, nightlyFrom: 1500, currency: 'USD', images: ['/sites/default/files/styles/full_size_small/public/2022-04/Amanpulo%20Beach%20Pool%20Casita.webp?itok=POpPC2BL'] },
-  { roomTypeId: 'deluxe-hillside-casita', name: 'Deluxe Hillside Casita', description: 'A hillside casita set among the island greenery.', maxGuests: 2, nightlyFrom: null, currency: 'USD', images: [] },
-  { roomTypeId: 'grand-beach-pool-casita', name: 'Grand Beach Pool Casita', description: 'A generous beachfront casita with a private pool.', maxGuests: 2, nightlyFrom: null, currency: 'USD', images: [] },
-  { roomTypeId: 'hillside-casita', name: 'Hillside Casita', description: 'A secluded casita nestled on the island hillside.', maxGuests: 2, nightlyFrom: null, currency: 'USD', images: [] },
-  { roomTypeId: 'treetop-casita', name: 'Treetop Casita', description: 'An elevated island retreat among the treetops.', maxGuests: 2, nightlyFrom: null, currency: 'USD', images: [] },
-  { roomTypeId: 'treetop-pool-casita', name: 'Treetop Pool Casita', description: 'An elevated casita framed by tropical canopy and sea air.', maxGuests: 2, nightlyFrom: 1400, currency: 'USD', images: ['/sites/default/files/styles/full_size_small/public/2022-04/Amanpulo%20Treetop%20Pool%20Casita.webp'] },
-  { roomTypeId: 'one-bedroom-villa', name: 'One-Bedroom Villa', description: 'A secluded villa for slow island mornings and private dining.', maxGuests: 2, nightlyFrom: 2600, currency: 'USD', images: ['/sites/default/files/styles/full_size_small/public/2021-02/One-Bedroom%20Villa%2C%20Amanpulo%2C%20Philippines.webp'] },
-  { roomTypeId: 'two-bedroom-villa', name: 'Two-Bedroom Villa', description: 'A private island villa for families and friends.', maxGuests: 4, nightlyFrom: null, currency: 'USD', images: [] },
-  { roomTypeId: 'three-bedroom-villa', name: 'Three-Bedroom Villa', description: 'An expansive island residence for families and friends.', maxGuests: 6, nightlyFrom: 6200, currency: 'USD', images: ['/sites/default/files/styles/full_size_small/public/2021-02/Three-Bedroom%20Villa%2C%20Amanpulo%2C%20Philippines.webp'] },
-  { roomTypeId: 'four-bedroom-lagoon-villa', name: 'Four-Bedroom Lagoon Villa', description: 'A four-bedroom private villa beside the lagoon.', maxGuests: 8, nightlyFrom: null, currency: 'USD', images: [] },
-  { roomTypeId: 'four-bedroom-palawan-villa', name: 'Four-Bedroom Palawan Villa', description: 'A spacious four-bedroom private island residence.', maxGuests: 8, nightlyFrom: null, currency: 'USD', images: [] }
+  { roomTypeId: 'treetop-casita', name: 'Treetop Casita', description: 'An elevated island retreat among the treetops.', maxGuests: 2, nightlyFrom: 100000, currency: 'PHP', images: ['/amanpulo-room-photos/treetop-casita.webp'] },
+  { roomTypeId: 'beach-casita', name: 'Beach Casita', description: 'A beachfront casita steps from the sand.', maxGuests: 3, nightlyFrom: 142000, currency: 'PHP', images: ['/amanpulo-room-photos/beach-casita.webp'] },
+  { roomTypeId: 'beach-pool-casita', name: 'Beach Pool Casita', description: 'A beachfront casita with a private plunge pool.', maxGuests: 3, nightlyFrom: 162000, currency: 'PHP', images: ['/amanpulo-room-photos/beach-pool-casita.webp'] },
+  { roomTypeId: 'grand-beach-pool-casita', name: 'Grand Beach Pool Casita', description: 'A generous beachfront casita with a private pool.', maxGuests: 4, nightlyFrom: 210000, currency: 'PHP', images: ['/amanpulo-room-photos/grand-beach-pool-casita.webp'] },
+  { roomTypeId: 'one-bedroom-villa', name: 'One-Bedroom Villa', description: 'A secluded private island villa.', maxGuests: 3, nightlyFrom: 208000, currency: 'PHP', images: ['/amanpulo-room-photos/one-bedroom-villa.webp'] },
+  { roomTypeId: 'two-bedroom-villa', name: 'Two-Bedroom Villa', description: 'A private villa with pool and butler service.', maxGuests: 6, nightlyFrom: 316000, currency: 'PHP', images: ['/amanpulo-room-photos/two-bedroom-villa.webp'] },
+  { roomTypeId: 'three-bedroom-villa', name: 'Three-Bedroom Villa', description: 'An expansive private island villa.', maxGuests: 9, nightlyFrom: 424000, currency: 'PHP', images: ['/amanpulo-room-photos/three-bedroom-villa.webp'] },
+  { roomTypeId: 'four-bedroom-lagoon-villa', name: 'Four-Bedroom Lagoon Villa', description: 'A spacious private villa beside the lagoon.', maxGuests: 12, nightlyFrom: 576000, currency: 'PHP', images: ['/amanpulo-room-photos/four-bedroom-lagoon-villa.webp'] }
 ];
 
 export function bookingProvider() {
@@ -25,9 +22,9 @@ export function bookingProvider() {
     async availability({ checkIn, checkOut, guests }) {
       const rooms = roomCatalog.filter((room) => room.maxGuests >= guests).map((room) => ({
         ...room,
-        rates: room.nightlyFrom === null
-          ? [{ id: 'flexible', name: 'Rate on request', nightly: null, cancellation: 'Terms confirmed by the resort' }]
-          : [{ id: 'flexible', name: 'Flexible rate', nightly: room.nightlyFrom, cancellation: 'Cancellation terms confirmed by resort' }, { id: 'advance-purchase', name: 'Advance purchase', nightly: Math.round(room.nightlyFrom * 0.9), cancellation: 'Non-refundable; subject to provider terms' }]
+        rates: [{ id: 'promo-50-off', name: '50% OFF promotional rate', nightly: room.nightlyFrom, cancellation: 'Terms confirmed by the resort' }],
+        extraPersonNightly: EXTRA_PERSON_NIGHTLY,
+        packageInclusions: ['Daily breakfast, lunch & dinner', 'Roundtrip charter flights', 'Wi-Fi', 'Welcome drinks upon arrival', 'Access to infinity pool & beach loungers', 'Complimentary coffee, tea & drinking water']
       }));
       return { provider: 'mock', liveInventory: false, checkIn, checkOut, guests, rooms };
     },
