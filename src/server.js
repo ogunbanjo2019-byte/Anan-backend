@@ -74,7 +74,7 @@ app.post('/api/booking/hold', async (req, res, next) => {
   if (!payload) return;
   try {
     const eligibleRooms = await bookingProvider().availability(payload);
-    if (!eligibleRooms.rooms.some((room) => room.roomTypeId === payload.roomTypeId)) {
+    if (!eligibleRooms.rooms.some((room) => room.roomTypeId === payload.roomTypeId && Number(room.maxGuests) >= payload.guests)) {
       return sendError(res, 400, 'The selected room type is not available for this guest count.');
     }
     const now = new Date().toISOString();

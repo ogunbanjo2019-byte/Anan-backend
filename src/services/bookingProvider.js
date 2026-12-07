@@ -20,7 +20,7 @@ export function bookingProvider() {
   }
   return {
     async availability({ checkIn, checkOut, guests }) {
-      const rooms = roomCatalog.filter((room) => room.maxGuests >= guests).map((room) => ({
+      const rooms = roomCatalog.map((room) => ({
         ...room,
         rates: [{ id: 'promo-50-off', name: '50% OFF promotional rate', nightly: room.nightlyFrom, cancellation: 'Terms confirmed by the resort' }],
         extraPersonNightly: EXTRA_PERSON_NIGHTLY,
