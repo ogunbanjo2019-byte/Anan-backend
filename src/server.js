@@ -49,7 +49,12 @@ app.post('/api/contact', async (req, res, next) => {
   try {
     const enquiry = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...payload };
     const saved = await insertEnquiry(enquiry);
-    const email = await sendEnquiryNotifications(enquiry);
+    let email = { mode: 'skipped' };
+    try {
+      email = await sendEnquiryNotifications(enquiry);
+    } catch (emailError) {
+      console.error('Enquiry notification error:', emailError);
+    }
     res.status(201).json({ ok: true, enquiryId: saved.id, notification: email.mode });
   } catch (error) { next(error); }
 });
@@ -92,7 +97,12 @@ app.post('/api/booking/hold', async (req, res, next) => {
       await updateReservation(saved.id, { status: 'failed', payload: { providerError: 'Reservation provider hold failed' }, updatedAt: new Date().toISOString() });
       throw error;
     }
-    const notification = await sendReservationNotifications({ id: saved.id, payload: { request: payload, provider: providerResult } });
+    let notification = { mode: 'skipped' };
+    try {
+      notification = await sendReservationNotifications({ id: saved.id, payload: { request: payload, provider: providerResult } });
+    } catch (emailError) {
+      console.error('Reservation notification error:', emailError);
+    }
     res.status(201).json({ ok: true, reservationId: saved.id, provider: providerResult, notification: notification.mode });
   } catch (error) { next(error); }
 });
@@ -116,11 +126,15 @@ app.post('/api/booking/payment-proof', upload.single('receipt'), async (req, res
     const paymentReference = String(req.body?.paymentReference || '').trim();
     if (!reservationId || !email) return sendError(res, 400, 'Reservation reference and email are required');
     await updateReservation(reservationId, { status: 'payment_proof_received', payload: { paymentProof: { filename: req.file.originalname, mimetype: req.file.mimetype, size: req.file.size, receivedAt: new Date().toISOString() } }, updatedAt: new Date().toISOString() });
-    const notification = await sendPaymentProofNotifications({ reservationId, guestEmail: email, guestName: name, paymentReference, file: req.file });
+    let notification = { mode: 'skipped' };
+    try {
+      notification = await sendPaymentProofNotifications({ reservationId, guestEmail: email, guestName: name, paymentReference, file: req.file });
+    } catch (emailError) {
+      console.error('Payment proof notification error:', emailError);
+    }
     res.status(202).json({ ok: true, status: 'payment_proof_received', notification: notification.mode });
   } catch (error) { next(error); }
 });
-
 
 app.post('/api/booking/admin/reservations/:id/status', async (req, res, next) => {
   const expected = config.inventoryAdminToken;
