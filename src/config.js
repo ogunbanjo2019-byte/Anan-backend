@@ -16,9 +16,9 @@ export const config = {
   inventoryAdminToken: process.env.INVENTORY_ADMIN_TOKEN || '',
   paymentMethod: process.env.PAYMENT_METHOD || 'manual_bank_transfer',
   bankTransfer: {
-    bankName: process.env.BANK_TRANSFER_BANK_NAME || 'Land Bank',
-    accountName: process.env.BANK_TRANSFER_ACCOUNT_NAME || 'Cala Laiya',
-    accountNumber: process.env.BANK_TRANSFER_ACCOUNT_NUMBER || '4656156843',
+    bankName: process.env.BANK_TRANSFER_BANK_NAME || 'BPI (Bank of the Philippine Islands)',
+    accountName: process.env.BANK_TRANSFER_ACCOUNT_NAME || 'Amanpulo Resort',
+    accountNumber: process.env.BANK_TRANSFER_ACCOUNT_NUMBER || '4076875488',
     branch: process.env.BANK_TRANSFER_BRANCH || '',
     instructions: process.env.BANK_TRANSFER_INSTRUCTIONS || 'Use your reservation reference as the transfer description.'
   },
