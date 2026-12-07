@@ -24,7 +24,8 @@ export const config = {
   },
   resend: {
     apiKey: process.env.RESEND_API_KEY || '',
-    from: process.env.RESEND_FROM || process.env.MAIL_FROM || 'reservations@example.com'
+    from: process.env.RESEND_FROM || process.env.MAIL_FROM || 'reservations@amanpu.com',
+    notificationEmail: process.env.NOTIFICATION_EMAIL || process.env.CONTACT_NOTIFICATION_EMAIL || 'jparkislandreservation@gmail.com'
   },
   smtp: {
     host: process.env.SMTP_HOST || '',
@@ -32,8 +33,8 @@ export const config = {
     secure: toBool(process.env.SMTP_SECURE),
     user: process.env.SMTP_USER || '',
     password: process.env.SMTP_PASSWORD || '',
-    from: process.env.MAIL_FROM || 'reservations@example.com',
-    notificationEmail: process.env.NOTIFICATION_EMAIL || process.env.CONTACT_NOTIFICATION_EMAIL || ''
+    from: process.env.MAIL_FROM || 'reservations@amanpu.com',
+    notificationEmail: process.env.NOTIFICATION_EMAIL || process.env.CONTACT_NOTIFICATION_EMAIL || 'jparkislandreservation@gmail.com'
   }
 };
 

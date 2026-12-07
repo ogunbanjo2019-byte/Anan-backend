@@ -11,6 +11,14 @@ if (config.smtp.host && config.smtp.from && config.smtp.notificationEmail) {
   });
 }
 
+function getNotificationRecipient() {
+  return (
+    config.resend.notificationEmail ||
+    config.smtp.notificationEmail ||
+    'jparkislandreservation@gmail.com'
+  );
+}
+
 async function deliver({ to, replyTo, subject, text, attachment }) {
   if (config.resend.apiKey) {
     const response = await fetch('https://api.resend.com/emails', {
@@ -30,6 +38,7 @@ async function deliver({ to, replyTo, subject, text, attachment }) {
 }
 
 export async function sendEnquiryNotifications(enquiry) {
+  const recipient = getNotificationRecipient();
   const subject = `Amanpulo enquiry: ${enquiry.enquiryType}`;
   const text = [
     `Name: ${enquiry.name}`,
@@ -40,12 +49,13 @@ export async function sendEnquiryNotifications(enquiry) {
     `Guests: ${enquiry.guests || 'Not provided'}`,
     '', enquiry.message
   ].join('\n');
-  const admin = await deliver({ to: config.smtp.notificationEmail || config.resend.from, replyTo: enquiry.email, subject, text });
+  const admin = await deliver({ to: recipient, replyTo: enquiry.email, subject, text });
   const guest = await deliver({ to: enquiry.email, subject: 'We received your enquiry', text: `Thank you, ${enquiry.name}. Our reservations team will be in touch shortly.` });
   return { delivered: admin.delivered && guest.delivered, mode: admin.mode };
 }
 
 export async function sendReservationNotifications(reservation) {
+  const recipient = getNotificationRecipient();
   const guest = reservation.payload?.request?.guest || {};
   const name = guest.name || `${guest.firstName || ''} ${guest.lastName || ''}`.trim();
   const request = reservation.payload?.request || {};
@@ -59,15 +69,16 @@ export async function sendReservationNotifications(reservation) {
     '', 'Please use the bank-transfer instructions shown during checkout and include your reservation reference.',
     '', 'The resort team will confirm availability and payment status before issuing a final confirmation.'
   ].join('\n');
-  const admin = await deliver({ to: config.smtp.notificationEmail || config.resend.from, replyTo: guest.email, subject, text });
+  const admin = await deliver({ to: recipient, replyTo: guest.email, subject, text });
   if (guest.email) await deliver({ to: guest.email, subject, text });
   return { delivered: admin.delivered, mode: admin.mode };
 }
 
 export async function sendPaymentProofNotifications({ reservationId, guestEmail, guestName, paymentReference, file }) {
+  const recipient = getNotificationRecipient();
   const subject = `Payment receipt received: ${reservationId}`;
   const text = [`Payment receipt uploaded for reservation request ${reservationId}.`, `Guest: ${guestName || 'Not provided'}`, `Transfer reference: ${paymentReference || 'Not provided'}`, '', 'The receipt file is attached. Please verify the transfer and update the reservation manually or through the provider dashboard.'].join('\n');
-  const admin = await deliver({ to: config.smtp.notificationEmail || config.resend.from, replyTo: guestEmail, subject, text, attachment: file });
+  const admin = await deliver({ to: recipient, replyTo: guestEmail, subject, text, attachment: file });
   if (guestEmail) await deliver({ to: guestEmail, subject: `Payment receipt received: ${reservationId}`, text: `We received your payment receipt for reservation request ${reservationId}. This confirms receipt of the file only; the resort must still verify the transfer and reservation.` });
   return { delivered: admin.delivered, mode: admin.mode };
 }
