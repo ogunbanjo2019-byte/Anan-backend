@@ -22,11 +22,40 @@ function getNotificationRecipient() {
   return isValidEmail(candidate) ? candidate.trim() : 'jparkislandreservation@gmail.com';
 }
 
+function normalizeAttachment(attachment) {
+  if (!attachment) return null;
+
+  const filename = attachment.filename || attachment.originalname || 'receipt';
+  const contentType = attachment.mimetype || attachment.contentType || undefined;
+
+  let buffer = null;
+  if (attachment.content && Buffer.isBuffer(attachment.content)) {
+    buffer = attachment.content;
+  } else if (attachment.content instanceof Uint8Array || Array.isArray(attachment.content)) {
+    buffer = Buffer.from(attachment.content);
+  } else if (typeof attachment.base64 === 'string' && attachment.base64.trim()) {
+    buffer = Buffer.from(attachment.base64.trim(), 'base64');
+  }
+
+  if (!buffer || buffer.length === 0) {
+    return null;
+  }
+
+  return {
+    filename,
+    contentType,
+    buffer,
+    base64: buffer.toString('base64')
+  };
+}
+
 async function deliver({ to, replyTo, subject, text, attachment }) {
   const cleanTo = typeof to === 'string' ? to.trim() : '';
   if (!isValidEmail(cleanTo)) {
     throw new Error(`Invalid recipient email: "${to}"`);
   }
+
+  const normalizedAttachment = normalizeAttachment(attachment);
 
   if (config.resend.apiKey) {
     const cleanFrom = (config.resend.from || '').trim();
@@ -40,12 +69,12 @@ async function deliver({ to, replyTo, subject, text, attachment }) {
       ...(isValidEmail(replyTo) ? { reply_to: replyTo.trim() } : {}),
       subject: String(subject || 'Notification'),
       text: String(text || ''),
-      ...(attachment
+      ...(normalizedAttachment
         ? {
             attachments: [
               {
-                filename: attachment.filename,
-                content: attachment.content.toString('base64')
+                filename: normalizedAttachment.filename,
+                content: normalizedAttachment.base64
               }
             ]
           }
@@ -75,13 +104,13 @@ async function deliver({ to, replyTo, subject, text, attachment }) {
       ...(isValidEmail(replyTo) ? { replyTo: replyTo.trim() } : {}),
       subject,
       text,
-      ...(attachment
+      ...(normalizedAttachment
         ? {
             attachments: [
               {
-                filename: attachment.filename,
-                content: attachment.content,
-                contentType: attachment.mimetype
+                filename: normalizedAttachment.filename,
+                content: normalizedAttachment.buffer,
+                ...(normalizedAttachment.contentType ? { contentType: normalizedAttachment.contentType } : {})
               }
             ]
           }
@@ -90,7 +119,12 @@ async function deliver({ to, replyTo, subject, text, attachment }) {
     return { delivered: true, mode: 'smtp' };
   }
 
-  console.log('[email:development-only]', { to: cleanTo, subject, text });
+  console.log('[email:development-only]', {
+    to: cleanTo,
+    subject,
+    text,
+    attachment: normalizedAttachment ? normalizedAttachment.filename : null
+  });
   return { delivered: false, mode: 'log' };
 }
 
@@ -149,21 +183,59 @@ export async function sendReservationNotifications(reservation) {
 export async function sendPaymentProofNotifications({ reservationId, guestEmail, guestName, paymentReference, file }) {
   const recipient = getNotificationRecipient();
   const subject = `Payment receipt received: ${reservationId}`;
-  const text = [
+  const normalized = normalizeAttachment(file);
+  const sizeLabel =
+    typeof file?.size === 'number'
+      ? `${(file.size / 1024).toFixed(1)} KB`
+      : normalized
+        ? `${(normalized.buffer.length / 1024).toFixed(1)} KB`
+        : 'Not provided';
+
+  const receiptLines = normalized
+    ? [
+        `Receipt file: ${normalized.filename}`,
+        `File type: ${normalized.contentType || 'Not provided'}`,
+        `File size: ${sizeLabel}`
+      ]
+    : ['Receipt file: None attached'];
+
+  const adminText = [
     `Payment receipt uploaded for reservation request ${reservationId}.`,
     `Guest: ${guestName || 'Not provided'}`,
+    `Guest email: ${guestEmail || 'Not provided'}`,
     `Transfer reference: ${paymentReference || 'Not provided'}`,
+    ...receiptLines,
     '',
-    'The receipt file is attached. Please verify the transfer and update the reservation manually or through the provider dashboard.'
+    normalized
+      ? 'The receipt file is attached. Please verify the transfer and update the reservation manually or through the provider dashboard.'
+      : 'No valid file buffer was attached. Please check the upload payload and verify the transfer manually.'
   ].join('\n');
 
-  const admin = await deliver({ to: recipient, replyTo: guestEmail, subject, text, attachment: file });
+  const admin = await deliver({
+    to: recipient,
+    replyTo: guestEmail,
+    subject,
+    text: adminText,
+    attachment: file
+  });
+
   if (isValidEmail(guestEmail)) {
-    await deliver({
-      to: guestEmail.trim(),
-      subject: `Payment receipt received: ${reservationId}`,
-      text: `We received your payment receipt for reservation request ${reservationId}. This confirms receipt of the file only; the resort must still verify the transfer and reservation.`
-    });
+    try {
+      await deliver({
+        to: guestEmail.trim(),
+        subject: `Payment receipt received: ${reservationId}`,
+        text: [
+          `We received your payment receipt for reservation request ${reservationId}.`,
+          `Transfer reference: ${paymentReference || 'Not provided'}`,
+          ...receiptLines,
+          '',
+          'This confirms receipt of the file only; the resort must still verify the transfer and reservation.'
+        ].join('\n')
+      });
+    } catch (guestEmailError) {
+      console.error('Guest payment proof notification error:', guestEmailError);
+    }
   }
+
   return { delivered: admin.delivered, mode: admin.mode };
 }
